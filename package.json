@@ -1,0 +1,24 @@
+{
+  "name": "@limouren/pi-roam-oxc",
+  "version": "0.1.0",
+  "description": "Oxfmt and Oxlint presets for Pi Roam plugins",
+  "repository": "github:limouren/pi-roam-oxc",
+  "type": "module",
+  "files": [
+    "oxfmt.json",
+    "oxlint.json",
+    "RULES.md"
+  ],
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check": "npm run generate && oxlint -c oxlint.json --deny-warnings scripts test && node --test",
+    "sync": "node scripts/sync.mjs && npm run check"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.3.5",
+    "@earendil-works/pi-roam": "1.12.0",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000"
+  }
+}

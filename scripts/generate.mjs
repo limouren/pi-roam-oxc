@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { promisify } from "node:util";
+import { differences, options, targets, unsupported } from "./mappings.mjs";
+
+const run = promisify(execFile);
+const require = createRequire(import.meta.url);
+const upstream = require("@earendil-works/pi-roam/biome.plugin.json");
+const { definitions } = require("@biomejs/biome/configuration_schema.json");
+const versions = require("../package.json").devDependencies;
+const { formatter, linter } = upstream;
+const { rules } = linter;
+
+// Reject new options instead of silently ignoring upstream behavior.
+assert.deepEqual(upstream, {
+	$schema: `https://biomejs.dev/schemas/${versions["@biomejs/biome"]}/schema.json`,
+	formatter: {
+		enabled: true,
+		indentStyle: formatter.indentStyle,
+		indentWidth: formatter.indentWidth,
+		lineWidth: formatter.lineWidth,
+	},
+	linter: { enabled: true, domains: { react: "recommended" }, rules },
+});
+assert.ok(["tab", "space"].includes(formatter.indentStyle));
+assert.ok(Number.isInteger(formatter.indentWidth) && Number.isInteger(formatter.lineWidth));
+assert.equal(rules.recommended, true);
+
+const overrides = new Map();
+for (const [group, entries] of Object.entries(rules)) {
+	if (group === "recommended") continue;
+	for (const [name, setting] of Object.entries(entries)) {
+		const id = `${group}/${name}`;
+		if (typeof setting === "string") {
+			overrides.set(id, setting);
+		} else {
+			assert.equal(id, "correctness/useExhaustiveDependencies");
+			assert.deepEqual(setting.options, {
+				hooks: [{ name: "useMakeState", closureIndex: 1, dependenciesIndex: 2 }],
+			});
+			assert.deepEqual(Object.keys(setting).sort(), ["level", "options"]);
+			overrides.set(id, setting.level);
+		}
+	}
+}
+
+// Biome 2.3.5's "rage --linter" omits the implicit React domain rules.
+async function explain({ group, name }) {
+	const id = `${group}/${name}`;
+	const { stdout } = await run("biome", ["explain", name]);
+	const [summary] = stdout.split("\nDescription\n");
+	assert.ok(summary.includes(`Diagnostic category: lint/${id}\n`), id);
+	const recommended =
+		summary.includes("- This rule is recommended") ||
+		summary.includes("- Name: react\n- The rule is recommended for this domain");
+	if (!recommended && !overrides.has(id)) return;
+	const severity = overrides.get(id) ?? summary.match(/Default severity: (\w+)/)?.[1];
+	assert.ok(["error", "warn", "info", "off"].includes(severity), id);
+	return { id, name, severity };
+}
+
+const catalog = [];
+for (const group of Object.keys(definitions.Rules.properties)) {
+	if (group === "recommended") continue;
+	const schema = definitions[group[0].toUpperCase() + group.slice(1)];
+	for (const name of Object.keys(schema.properties)) {
+		if (name !== "recommended") catalog.push({ group, name });
+	}
+}
+const preset = [];
+for (let i = 0; i < catalog.length; i += 8) {
+	const batch = await Promise.all(catalog.slice(i, i + 8).map(explain));
+	preset.push(...batch.filter(Boolean));
+}
+for (const id of overrides.keys()) {
+	assert.ok(
+		preset.some((rule) => rule.id === id),
+		`Unknown override: ${id}`,
+	);
+}
+assert.deepEqual(
+	preset.map((rule) => rule.name).sort(),
+	[...Object.keys(targets), ...Object.keys(unsupported)].sort(),
+	"Review changes to Biome rules in scripts/mappings.mjs",
+);
+
+const oxlintRules = {};
+const rows = [];
+let mapped = 0;
+let enabled = 0;
+for (const { id, name, severity } of preset) {
+	const keys = [targets[name] ?? []].flat();
+	if (severity !== "off") {
+		enabled++;
+		if (keys.length) mapped++;
+	}
+	const level = severity === "info" ? "warn" : severity;
+	for (const key of keys) {
+		const setting = options[key] && level !== "off" ? [level, ...options[key]] : level;
+		if (key in oxlintRules) assert.deepEqual(setting, oxlintRules[key], `Conflicting levels for ${key}`);
+		oxlintRules[key] = setting;
+	}
+	const lint = keys.map((key) => `\`${key}\``).join(", ") || "—";
+	rows.push(`| \`${id}\` | ${severity} | ${lint} | ${unsupported[name] ?? differences[name] ?? ""} |`);
+}
+
+const plugins = new Set(Object.keys(oxlintRules).map((key) => key.split("/")[0]));
+plugins.delete("eslint");
+function writeJson(file, data) {
+	writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+}
+writeJson("oxlint.json", {
+	plugins: [...plugins].sort(),
+	categories: { correctness: "off" },
+	options: { typeAware: true },
+	rules: oxlintRules,
+});
+writeJson("oxfmt.json", {
+	useTabs: formatter.indentStyle === "tab",
+	tabWidth: formatter.indentWidth,
+	printWidth: formatter.lineWidth,
+	sortImports: { newlinesBetween: false, partitionByNewline: true },
+	sortPackageJson: false,
+});
+const summary = `${mapped} of ${enabled} enabled Biome rules have an Oxlint mapping. ${enabled - mapped} have none.`;
+console.log(summary);
+writeFileSync(
+	"RULES.md",
+	`# Pi Roam lint coverage
+
+Generated by \`npm run generate\` for Pi Roam ${versions["@earendil-works/pi-roam"]}, Biome ${versions["@biomejs/biome"]} and Oxlint ${versions.oxlint}.
+
+${summary}
+
+A mapping identifies a counterpart, not identical diagnostics or fixes.
+Oxlint checks JS, JSX, TS and TSX here. It reports Biome's info level as a warning.
+The last column identifies unsupported languages, missing rules and known differences.
+Disabled rules are shown but excluded from the counts.
+
+| Biome | Level | Oxlint | Notes |
+| --- | --- | --- | --- |
+${rows.join("\n")}
+`,
+);

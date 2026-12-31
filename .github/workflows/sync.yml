@@ -1,0 +1,45 @@
+name: Track Pi Roam
+
+on:
+  schedule:
+    - cron: "27 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: sync-pi-roam
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - id: sync
+        run: npm run sync
+      - name: Propose the update, even if a mapping needs review
+        if: ${{ !cancelled() && steps.sync.outcome != 'skipped' }}
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8
+        with:
+          branch: sync/pi-roam
+          title: "Sync the Pi Roam plugin preset"
+          commit-message: "Sync the Pi Roam plugin preset"
+          draft: ${{ steps.sync.outcome == 'failure' }}
+          body: |
+            Sync result: ${{ steps.sync.outcome }}.
+            [Review the workflow log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+            Check the preset diff and RULES.md before merging.
+          add-paths: |
+            package.json
+            package-lock.json
+            RULES.md
+            oxlint.json
+            oxfmt.json
