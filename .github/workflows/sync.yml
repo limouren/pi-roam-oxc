@@ -1,6 +1,11 @@
 name: Track Pi Roam
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sync.yml
+      - scripts/sync.mjs
   schedule:
     - cron: "27 5 * * *"
   workflow_dispatch:
@@ -26,6 +31,7 @@ jobs:
       - id: sync
         run: npm run sync
       - name: Propose the update, even if a mapping needs review
+        id: propose
         if: ${{ !cancelled() && steps.sync.outcome != 'skipped' }}
         uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8
         with:
@@ -43,3 +49,12 @@ jobs:
             RULES.md
             oxlint.json
             oxfmt.json
+      - name: Show how to review a blocked update
+        if: failure() && steps.propose.outcome == 'failure'
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          GitHub could not open or update the pull request. Check the error above.
+          If the branch was pushed, [review the changes]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...sync/pi-roam?expand=1).
+          If GitHub blocked PR creation, enable **Allow GitHub Actions to create and approve pull requests**
+          in [Actions settings]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/actions) and rerun the job.
+          EOF

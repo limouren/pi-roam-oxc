@@ -68,7 +68,8 @@ update [the mappings](scripts/mappings.mjs) and run `npm run check` again.
 Record unsupported rules explicitly. Review new preset options in
 [the generator](scripts/generate.mjs) before accepting them.
 
-The **Track Pi Roam** workflow runs daily at 05:27 UTC and on request.
+The **Track Pi Roam** workflow runs daily at 05:27 UTC, on request, and when
+the sync script or workflow changes on `main`.
 Enable **Allow GitHub Actions to create and approve pull requests** in
 **Settings → Actions → General**. The workflow proposes changes on
 `sync/pi-roam`. It does not merge changes or publish packages.
