@@ -2,13 +2,7 @@ name: Track Pi Roam
 
 on:
   push:
-    branches: [main]
-    paths:
-      - .github/workflows/sync.yml
-      - scripts/sync.mjs
-  schedule:
-    - cron: "27 5 * * *"
-  workflow_dispatch:
+    branches: [verify/tracking]
 
 permissions:
   contents: write
@@ -35,8 +29,8 @@ jobs:
         if: ${{ !cancelled() && steps.sync.outcome != 'skipped' }}
         uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8
         with:
-          branch: sync/pi-roam
-          title: "Sync the Pi Roam plugin preset"
+          branch: verify/pi-roam-update
+          title: "Test: detect Pi Roam 1.11.0 → 1.12.0 on a temporary branch"
           commit-message: "Sync the Pi Roam plugin preset"
           draft: ${{ steps.sync.outcome == 'failure' }}
           body: |
