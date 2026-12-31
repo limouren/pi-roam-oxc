@@ -87,7 +87,7 @@ export const targets = {
 	noUnusedPrivateClassMembers: "eslint/no-unused-private-class-members",
 	noUnusedVariables: "eslint/no-unused-vars",
 	noVoidElementsWithChildren: "react/void-dom-elements-no-children",
-	useExhaustiveDependencies: "react/exhaustive-deps",
+	useExhaustiveDependencies: ["react/exhaustive-deps", "pi-roam/use-make-state-deps"],
 	useHookAtTopLevel: "react/rules-of-hooks",
 	useIsNan: "eslint/use-isnan",
 	useJsxKeyInIterable: "react/jsx-key",
@@ -255,7 +255,7 @@ export const differences = {
 	noInvalidUseBeforeDeclaration: "Declaration and scope handling differ.",
 	noUnusedFunctionParameters: "Shares a rule with variables and imports.",
 	noUnusedImports: "Shares the underscore exemption for variables.",
-	useExhaustiveDependencies: "Standard hooks only. No argument offsets for useMakeState.",
+	useExhaustiveDependencies: "The bundled rule checks useMakeState; Oxlint checks standard React hooks.",
 	useSemanticElements: "Element and role tables differ, including kbd.",
 	useImportType: "Inline fixes may group type imports differently.",
 };

@@ -7,6 +7,9 @@
     "typescript",
     "unicorn"
   ],
+  "jsPlugins": [
+    "./plugin.mjs"
+  ],
   "categories": {
     "correctness": "off"
   },
@@ -118,6 +121,7 @@
     "eslint/no-unused-private-class-members": "warn",
     "react/void-dom-elements-no-children": "error",
     "react/exhaustive-deps": "error",
+    "pi-roam/use-make-state-deps": "error",
     "react/rules-of-hooks": "error",
     "eslint/use-isnan": "error",
     "react/jsx-key": "error",

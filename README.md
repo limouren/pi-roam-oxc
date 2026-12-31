@@ -42,8 +42,10 @@ to apply formatting. Keep the TypeScript and Pi Roam plugin checks.
   Biome's CSS, GraphQL or JSON linting.
 - Oxlint treats Biome's informational diagnostics as warnings. With
   `--deny-warnings`, those diagnostics can fail a check that passes in Biome.
-- React's standard dependency checks are on. Oxlint cannot select the second
-  and third arguments of `useMakeState` as the callback and dependency list.
+- The preset loads a bundled JavaScript rule, `pi-roam/use-make-state-deps`.
+  For `useMakeState(onState, () => state, [state])`, it checks the inline
+  callback against the third argument. The first argument is not a dependency
+  unless the callback reads it. Oxlint still checks standard React hooks.
 - Biome suppression comments do not suppress Oxlint. Review them before switching.
 
 If you need identical results, run the upstream Biome preset.

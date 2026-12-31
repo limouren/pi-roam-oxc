@@ -27,6 +27,9 @@ assert.deepEqual(upstream, {
 assert.ok(["tab", "space"].includes(formatter.indentStyle));
 assert.ok(Number.isInteger(formatter.indentWidth) && Number.isInteger(formatter.lineWidth));
 assert.equal(rules.recommended, true);
+assert.deepEqual(rules.correctness?.useExhaustiveDependencies?.options, {
+	hooks: [{ name: "useMakeState", closureIndex: 1, dependenciesIndex: 2 }],
+});
 
 const overrides = new Map();
 for (const [group, entries] of Object.entries(rules)) {
@@ -37,9 +40,6 @@ for (const [group, entries] of Object.entries(rules)) {
 			overrides.set(id, setting);
 		} else {
 			assert.equal(id, "correctness/useExhaustiveDependencies");
-			assert.deepEqual(setting.options, {
-				hooks: [{ name: "useMakeState", closureIndex: 1, dependenciesIndex: 2 }],
-			});
 			assert.deepEqual(Object.keys(setting).sort(), ["level", "options"]);
 			overrides.set(id, setting.level);
 		}
@@ -108,11 +108,13 @@ for (const { id, name, severity } of preset) {
 
 const plugins = new Set(Object.keys(oxlintRules).map((key) => key.split("/")[0]));
 plugins.delete("eslint");
+plugins.delete("pi-roam");
 function writeJson(file, data) {
 	writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
 }
 writeJson("oxlint.json", {
 	plugins: [...plugins].sort(),
+	jsPlugins: ["./plugin.mjs"],
 	categories: { correctness: "off" },
 	options: { typeAware: true },
 	rules: oxlintRules,

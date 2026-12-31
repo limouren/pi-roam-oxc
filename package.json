@@ -7,11 +7,12 @@
   "files": [
     "oxfmt.json",
     "oxlint.json",
+    "plugin.mjs",
     "RULES.md"
   ],
   "scripts": {
     "generate": "node scripts/generate.mjs",
-    "check": "npm run generate && oxlint -c oxlint.json --deny-warnings scripts test && node --test",
+    "check": "npm run generate && oxlint -c oxlint.json --deny-warnings plugin.mjs scripts test && node --test",
     "sync": "node scripts/sync.mjs && npm run check"
   },
   "devDependencies": {

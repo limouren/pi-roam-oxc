@@ -69,3 +69,35 @@ test("a plugin inherits React and type-aware diagnostics, severities and the non
 		"warning typescript(prefer-optional-chain)",
 	]);
 });
+
+test("useMakeState checks only the factory's captures against the third argument", (t) => {
+	const { write, run } = plugin(t);
+	const source = `import { useMakeState } from "@earendil-works/pi-roam/v1/web";
+import { useRef, useState } from "react";
+const kind = "ready";
+export function Form({ onState, draft, rows, deps }) {
+	const ref = useRef(null);
+	const [text, setText] = useState("");
+	const input = { text };
+	useMakeState(onState, () => ({ kind, input: draft?.name }), [draft]);
+	useMakeState(onState, () => rows.map(draft => draft.name + text), [rows, text]);
+	useMakeState(onState, () => ({ ref: ref.current, setText }), []);
+	useMakeState(onState, () => ({ kind, input: draft.name }), []);
+	useMakeState(onState, () => ({ kind, input: text }), [text, onState]);
+	useMakeState(onState, () => text, [text, text]);
+	useMakeState(onState, () => text, deps);
+	useMakeState(onState, () => input, [input]);
+	useMakeState(onState, () => draft, [draft.name]);
+}`;
+	write("form.tsx", source);
+	const biome = JSON.parse(
+		run("biome", ["lint", "--only=correctness/useExhaustiveDependencies", "--reporter=json", "form.tsx"], 1),
+	);
+	const oxlint = JSON.parse(run("oxlint", ["--format=json", "form.tsx"], 1));
+	const reference = biome.diagnostics.map((d) => source.slice(0, d.location.span[0]).split("\n").length);
+	const reports = oxlint.diagnostics.filter((d) => d.code === "pi-roam(use-make-state-deps)");
+	assert.deepEqual(reports.map((d) => d.labels[0].span.line).sort(), reference.sort());
+	assert.ok(reports.every((d) => d.severity === "error"));
+	assert.ok(reports.some((d) => d.message.includes("Missing dependency: draft.name")));
+	assert.ok(reports.some((d) => d.message.includes("Unnecessary dependencies: onState")));
+});

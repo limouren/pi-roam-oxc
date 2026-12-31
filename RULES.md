@@ -123,7 +123,7 @@ Disabled rules are shown but excluded from the counts.
 | `correctness/noUnusedVariables` | warn | `eslint/no-unused-vars` |  |
 | `correctness/noVoidElementsWithChildren` | error | `react/void-dom-elements-no-children` |  |
 | `correctness/noVoidTypeReturn` | error | — | typescript/strict-void-return also checks callback contexts. |
-| `correctness/useExhaustiveDependencies` | error | `react/exhaustive-deps` | Standard hooks only. No argument offsets for useMakeState. |
+| `correctness/useExhaustiveDependencies` | error | `react/exhaustive-deps`, `pi-roam/use-make-state-deps` | The bundled rule checks useMakeState; Oxlint checks standard React hooks. |
 | `correctness/useGraphqlNamedOperations` | error | — | GraphQL |
 | `correctness/useHookAtTopLevel` | error | `react/rules-of-hooks` |  |
 | `correctness/useIsNan` | error | `eslint/use-isnan` |  |
